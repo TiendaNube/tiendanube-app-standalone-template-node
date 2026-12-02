@@ -2,14 +2,25 @@ import { Router } from "express";
 import { AuthenticationController } from "@features/auth";
 import { ProductController } from "@features/product";
 import { checkUserCredentialsMiddleware } from "@middlewares";
+import { requireSession, requireFrontendOrigin, requireCsrf } from "../middlewares/session.middleware";
+import { HttpErrorException } from "@utils";
 
 const routes = Router();
 routes.get("/auth/install", AuthenticationController.install);
-routes.post("/auth/login", AuthenticationController.login);
+routes.get("/auth/login", AuthenticationController.login);
+routes.post("/auth/login", requireFrontendOrigin, AuthenticationController.login);
+routes.get("/auth/session", requireSession, AuthenticationController.session);
+routes.post("/auth/logout", requireSession, requireCsrf, AuthenticationController.logout);
 routes.param("user_id", checkUserCredentialsMiddleware);
-routes.post("/:user_id/products", ProductController.create);
+routes.param("id", (_req, _res, next, id: string) => {
+  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
+    return next(new HttpErrorException("Invalid product ID").setStatusCode(400));
+  }
+  next();
+});
+routes.post("/:user_id/products", requireCsrf, ProductController.create);
 routes.get("/:user_id/products/total", ProductController.getTotal);
 routes.get("/:user_id/products", ProductController.getAll);
-routes.delete("/:user_id/products/:id", ProductController.delete);
+routes.delete("/:user_id/products/:id", requireCsrf, ProductController.delete);
 
 export default routes;

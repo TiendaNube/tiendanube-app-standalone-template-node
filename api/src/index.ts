@@ -1,29 +1,37 @@
-import express from "express";
-import cors from "cors";
-import morgan from "morgan";
+import session from "express-session";
+import { createClient } from "redis";
 // @ts-ignore
 import dotenv from "dotenv";
-import path from "path";
+import path from "node:path";
 dotenv.config({
   path: path.resolve(".env"),
 });
 
-import { AppRoutes } from "@config";
-import {
-  beforeCheckClientMiddleware,
-  errorHandlingMiddleware,
-} from "@middlewares";
+import { createApp } from "./app";
+import { getSessionConfig } from "./config/session";
 
 const port = process.env.PORT || 7200;
-const app = express();
+const start = async () => {
+  const config = getSessionConfig();
+  let store: session.Store;
+  if (process.env.REDIS_URL) {
+    const { RedisStore } = await import("connect-redis");
+    const client = createClient({ url: process.env.REDIS_URL });
+    client.on("error", () => console.error("Session store unavailable"));
+    await client.connect();
+    store = new RedisStore({ client, prefix: `app:${process.env.CLIENT_ID}:sessions:` });
+  } else {
+    if (!config.development) {
+      throw new Error("REDIS_URL is required outside development and test");
+    }
+    store = new session.MemoryStore();
+  }
+  createApp(store).listen(port, () => {
+    console.log(`Server started on port ${port}`);
+  });
+};
 
-app.use(
-  morgan(":method :url :status :res[content-length] - :response-time ms")
-);
-app.use(cors());
-app.use(beforeCheckClientMiddleware);
-app.use(AppRoutes);
-app.use(errorHandlingMiddleware);
-app.listen(port, () => {
-  console.log(`Server started on port ${port}`);
+start().catch(() => {
+  console.error("Unable to start API: check session configuration and Redis availability");
+  process.exitCode = 1;
 });
