@@ -66,11 +66,13 @@ access to the API. Authenticated sessions expire after eight hours, even with ac
 
 For even simpler authentication and onboarding, we've developed a template focused on your app's user interface. To get started, simply follow the detailed guide provided at [README.md](https://github.com/TiendaNube/tiendanube-app-standalone-template-react/blob/main/README.md). This will make the authentication process smoother and more efficient.
 
-### Frontend migration required
+### Frontend session contract
 
-This backend changes the authentication contract. The currently pinned frontend
-submodule still expects an OAuth object in `localStorage`; update that frontend
-before deploying the pair. The backend never returns the OAuth token or scopes.
+The pinned frontend submodule uses browser sessions, as implemented in
+[frontend PR #1](https://github.com/TiendaNube/tiendanube-app-standalone-template-react/pull/1).
+Deploy the compatible frontend and backend together. Older frontends that expect
+an OAuth object in `localStorage` are incompatible; the backend never returns the
+OAuth token or scopes.
 
 | Endpoint | Contract |
 | --- | --- |
