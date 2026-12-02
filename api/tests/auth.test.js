@@ -234,6 +234,58 @@ test("logout destroys the server session and rejects replay of its cookie", asyn
   await request(app).get("/auth/session").set("Cookie", cookieOf(response)).expect(401);
 });
 
+for (const [method, route] of [["get", "/auth/login"], ["post", "/auth/login"], ["get", "/auth/install?code=unbound"]]) {
+  test(`logout cannot be undone by an overlapping ${method.toUpperCase()} ${route}`, async () => {
+    const { response, current } = await login();
+    const cookie = cookieOf(response);
+    const id = sessionIdOf(cookie);
+    const get = store.get;
+    let resume;
+    let loaded;
+    const waiting = new Promise((resolve) => { loaded = resolve; });
+    let pending;
+    try {
+      // Hold the session snapshot loaded before logout, then resume login after deletion.
+      store.get = (sessionId, callback) => {
+        if (sessionId !== id || resume) return get.call(store, sessionId, callback);
+        get.call(store, sessionId, (error, saved) => {
+          resume = () => {
+            resume = () => {};
+            callback(error, saved);
+          };
+          loaded();
+        });
+      };
+      pending = request(app)[method](route).set("Cookie", cookie).set("Origin", frontend).then((result) => result);
+      await waiting;
+      await request(app).post("/auth/logout").set("Cookie", cookie).set("Origin", frontend)
+        .set("X-CSRF-Token", current.body.csrf_token).expect(204);
+      await request(app).get("/auth/session").set("Cookie", cookie).expect(401);
+      resume();
+      const restarted = await pending;
+      const newCookie = cookieOf(restarted);
+      assert.notEqual(newCookie, cookie);
+      assert.ok(!await callStore("get", id));
+      await request(app).get("/auth/session").set("Cookie", cookie).expect(401);
+      await request(app).get("/auth/session").set("Cookie", newCookie).expect(401);
+      const saved = await callStore("get", sessionIdOf(newCookie));
+      assert.equal(saved.userId, undefined);
+      assert.equal(saved.authenticatedAt, undefined);
+      assert.equal(saved.csrfToken, undefined);
+      const authorizationUrl = restarted.headers.location || restarted.body.authorization_url;
+      const state = new URL(authorizationUrl).searchParams.get("state");
+      const installed = await request(app).get("/auth/install").set("Cookie", newCookie)
+        .query({ code: "101", state }).expect(303);
+      await request(app).get("/auth/session").set("Cookie", cookieOf(installed)).expect(200);
+      await request(app).get("/auth/session").set("Cookie", cookie).expect(401);
+    } finally {
+      store.get = get;
+      if (resume) resume();
+      if (pending) await pending;
+    }
+  });
+}
+
 test("sessions have an absolute lifetime and reject tampered cookies", async () => {
   const { agent, response } = await login();
   const cookie = cookieOf(response);

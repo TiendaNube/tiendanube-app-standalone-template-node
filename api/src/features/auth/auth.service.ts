@@ -8,6 +8,8 @@ import { OAUTH_STATE_MAX_AGE, SESSION_MAX_AGE } from "../../config/session";
 
 class AuthService {
     async login(req: Request): Promise<string> {
+        // A delayed login must never save authentication from a logged-out session.
+        await promisify(req.session.regenerate).call(req.session);
         const state = randomBytes(32).toString("hex");
         req.session.oauthState = { value: state, createdAt: Date.now() };
         await promisify(req.session.save).call(req.session);
