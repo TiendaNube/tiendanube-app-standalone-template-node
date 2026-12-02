@@ -34,3 +34,11 @@ export const requireCsrf = (req: Request, res: Response, next: NextFunction): vo
   }
   requireFrontendOrigin(req, res, next);
 };
+
+export const requireLoginConfirmation = (req: Request, res: Response, next: NextFunction): void => {
+  requireSession(req, res, (error) => {
+    if (error instanceof HttpErrorException && error.statusCode === 401) return next();
+    if (error) return next(error);
+    requireCsrf(req, res, next);
+  });
+};

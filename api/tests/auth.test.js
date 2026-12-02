@@ -234,7 +234,36 @@ test("logout destroys the server session and rejects replay of its cookie", asyn
   await request(app).get("/auth/session").set("Cookie", cookieOf(response)).expect(401);
 });
 
-for (const [method, route] of [["get", "/auth/login"], ["post", "/auth/login"], ["get", "/auth/install?code=unbound"]]) {
+for (const [method, route, status] of [["get", "/auth/login", 302], ["post", "/auth/login", 200], ["get", "/auth/install?code=unbound", 303]]) {
+  test(`restarting an active session through ${method.toUpperCase()} ${route} requires confirmation`, async () => {
+    const { response, current } = await login();
+    const cookie = cookieOf(response);
+    const id = sessionIdOf(cookie);
+    const original = await callStore("get", id);
+    const count = tokenRequests;
+    for (const headers of [
+      {},
+      { Origin: frontend },
+      { "X-CSRF-Token": current.body.csrf_token },
+      { Origin: frontend, "X-CSRF-Token": "b".repeat(64) },
+      { Origin: "https://attacker.example", "X-CSRF-Token": current.body.csrf_token },
+    ]) {
+      const denied = await request(app)[method](route).set("Cookie", cookie).set(headers).expect(403);
+      assert.equal(denied.headers["set-cookie"], undefined);
+      const saved = await callStore("get", id);
+      assert.equal(saved.userId, original.userId);
+      assert.equal(saved.authenticatedAt, original.authenticatedAt);
+      assert.equal(saved.csrfToken, original.csrfToken);
+      assert.equal(saved.oauthState, undefined);
+      await request(app).get("/auth/session").set("Cookie", cookie).expect(200);
+    }
+    assert.equal(tokenRequests, count);
+    const confirmed = await request(app)[method](route).set("Cookie", cookie).set("Origin", frontend)
+      .set("X-CSRF-Token", current.body.csrf_token).expect(status);
+    await request(app).get("/auth/session").set("Cookie", cookie).expect(401);
+    await request(app).get("/auth/session").set("Cookie", cookieOf(confirmed)).expect(401);
+  });
+
   test(`logout cannot be undone by an overlapping ${method.toUpperCase()} ${route}`, async () => {
     const { response, current } = await login();
     const cookie = cookieOf(response);
@@ -256,7 +285,8 @@ for (const [method, route] of [["get", "/auth/login"], ["post", "/auth/login"], 
           loaded();
         });
       };
-      pending = request(app)[method](route).set("Cookie", cookie).set("Origin", frontend).then((result) => result);
+      pending = request(app)[method](route).set("Cookie", cookie).set("Origin", frontend)
+        .set("X-CSRF-Token", current.body.csrf_token).then((result) => result);
       await waiting;
       await request(app).post("/auth/logout").set("Cookie", cookie).set("Origin", frontend)
         .set("X-CSRF-Token", current.body.csrf_token).expect(204);
@@ -296,6 +326,20 @@ test("sessions have an absolute lifetime and reject tampered cookies", async () 
   await agent.get("/auth/session").expect(401);
   await agent.get("/101/products").expect(401);
   await request(app).get("/auth/session").set("Cookie", `${cookie}tampered`).expect(401);
+});
+
+test("expired sessions can restart anonymous login without CSRF confirmation", async () => {
+  for (const route of ["/auth/login", "/auth/install?code=unbound"]) {
+    const { response } = await login();
+    const cookie = cookieOf(response);
+    const id = sessionIdOf(cookie);
+    const saved = await callStore("get", id);
+    saved.authenticatedAt = Date.now() - 9 * 60 * 60 * 1000;
+    await callStore("set", id, saved);
+    const restarted = await request(app).get(route).set("Cookie", cookie).expect(route === "/auth/login" ? 302 : 303);
+    assert.notEqual(cookieOf(restarted), cookie);
+    await request(app).get("/auth/session").set("Cookie", cookieOf(restarted)).expect(401);
+  }
 });
 
 test("CORS allows credentials only for the configured frontend", async () => {

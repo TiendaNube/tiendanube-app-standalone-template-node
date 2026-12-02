@@ -76,11 +76,18 @@ OAuth token or scopes.
 
 | Endpoint | Contract |
 | --- | --- |
-| `GET /auth/login` | Start login through a top-level browser navigation. Sets the session cookie and redirects to Nuvemshop with a random `state`. |
-| `POST /auth/login` | Alternative for a UI button: send the configured `Origin` and credentials; receive `{ authorization_url }`, then navigate the browser to it. This does not authenticate an existing database record. |
+| `GET /auth/login` | Start anonymous login through a top-level browser navigation. Sets the session cookie and redirects to Nuvemshop with a random `state`. An active session requires confirmation as described below. |
+| `POST /auth/login` | Alternative for a UI button: send the configured `Origin` and credentials; receive `{ authorization_url }`, then navigate the browser to it. An active session also requires `X-CSRF-Token`. This does not authenticate an existing database record. |
 | `GET /auth/install?code=...&state=...` | Backend OAuth callback. Checks the browser-bound state (valid for five minutes), exchanges the code server-side, rotates the session, and redirects to `FRONTEND_URL`. |
 | `GET /auth/session` | Returns `{ authenticated: true, user_id, csrf_token }` for a valid session, or `401`. `user_id` identifies the store. |
 | `POST /auth/logout` | Requires the session, configured `Origin`, and `X-CSRF-Token`; destroys the server session and clears the cookie. Returns `204`. |
+
+Starting a new authorization while authenticated replaces the current session.
+Both login routes and `/auth/install` without `state` require the configured
+`Origin` and current `X-CSRF-Token` before replacing an active session. A plain
+GET link returns `403` and preserves that session. Use a deliberate frontend
+action with `POST /auth/login` to send these headers. Anonymous and expired
+sessions can still start login through a top-level GET without CSRF headers.
 
 Use Axios `withCredentials: true` (or fetch `credentials: "include"`) for API
 requests. Send the `csrf_token` from `/auth/session` as `X-CSRF-Token` on product
