@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import morgan from "morgan";
+import { accessLogFormat } from "./accessLog";
 // @ts-ignore
 import dotenv from "dotenv";
 import path from "path";
@@ -17,9 +18,7 @@ import {
 const port = process.env.PORT || 7200;
 const app = express();
 
-app.use(
-  morgan(":method :url :status :res[content-length] - :response-time ms")
-);
+app.use(morgan(accessLogFormat));
 app.use(cors());
 app.use(beforeCheckClientMiddleware);
 app.use(AppRoutes);
