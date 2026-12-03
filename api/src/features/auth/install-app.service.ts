@@ -16,20 +16,32 @@ class InstallAppService {
       code: code,
     };
 
-    const authenticateResponse = await this.authenticateApp(body);
-
-    // This condition will be true when the code has been used or is invalid.
-    if (authenticateResponse.error && authenticateResponse.error_description) {
-      throw new BadRequestException(
-        authenticateResponse.error as string,
-        authenticateResponse.error_description
-      );
+    let authenticateResponse: TiendanubeAuthInterface;
+    try {
+      authenticateResponse = await this.authenticateApp(body);
+    } catch (e) {
+      throw new BadRequestException("Unable to authorize application");
     }
 
-    // Insert response of Authentication API at db.json file
-    userRepository.save(authenticateResponse);
+    // Reject invalid OAuth responses before persisting credentials or creating a session.
+    const userId = Number(authenticateResponse?.user_id);
+    if (authenticateResponse?.error || !/^[1-9]\d*$/.test(String(authenticateResponse?.user_id)) ||
+      !Number.isSafeInteger(userId) ||
+      typeof authenticateResponse?.access_token !== "string" || !authenticateResponse.access_token.trim()) {
+      throw new BadRequestException("Invalid authorization response");
+    }
 
-    return authenticateResponse;
+    const credentials: TiendanubeAuthInterface = {
+      access_token: authenticateResponse.access_token,
+      token_type: authenticateResponse.token_type,
+      scope: authenticateResponse.scope,
+      user_id: userId,
+    };
+
+    // Insert response of Authentication API at db.json file
+    userRepository.save(credentials);
+
+    return credentials;
   }
 
 

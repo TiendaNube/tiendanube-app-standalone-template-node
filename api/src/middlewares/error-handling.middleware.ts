@@ -25,7 +25,7 @@ export const errorHandlingMiddleware = (
 
   const payload = new HttpErrorException(
     "Internal Server Error",
-    err.message || JSON.stringify(err)
+    "Unable to complete request"
   );
   return res.status(payload.statusCode).json(payload);
 };

@@ -27,6 +27,8 @@ git clone --recurse-submodules https://github.com/TiendaNube/tiendanube-app-stan
 
 ## Installing template dependencies
 
+Use Node.js 22 or later and the Yarn version declared in `package.json` (`corepack yarn`).
+
 Installing the API dependencies:
 
 ```bash
@@ -47,11 +49,9 @@ Before proceeding with running the API, read the [README.md](https://github.com/
 yarn start:api
 ```
 
-and
-
-```bash
-yarn start:db
-```
+The API keeps OAuth credentials server-side. Do not serve `api/db.json` over HTTP;
+the former `start:db` command has been removed. See the API README for session
+configuration and the frontend migration contract.
 
 ## Running the App
 

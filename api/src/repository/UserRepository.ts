@@ -1,5 +1,4 @@
-import jsonServer from "json-server";
-import path from "path";
+import path from "node:path";
 import low from "lowdb";
 import FileSync from "lowdb/adapters/FileSync";
 import { TiendanubeAuthInterface } from "@features/auth";
@@ -9,20 +8,13 @@ import { HttpErrorException } from "@utils";
  * this repository is temporary, please use real database to production mode
  */
 
-const userRepository = jsonServer.router(path.resolve("db.json"));
-
-const server = jsonServer.create();
-const middleware = jsonServer.defaults();
-
-server.use(middleware);
-server.use(userRepository);
-
 interface IDatabase {
   credentials: TiendanubeAuthInterface[];
 }
 
 const adapter = new FileSync<IDatabase>(path.resolve("db.json"));
 const database = low(adapter);
+database.defaults({ credentials: [] }).write();
 
 class UserRepository {
   save(credential: TiendanubeAuthInterface) {
@@ -42,10 +34,6 @@ class UserRepository {
     }
 
     return store;
-  }
-
-  findFirst(): TiendanubeAuthInterface {
-    return database.get("credentials").value()?.[0];
   }
 
   private createOrUpdate(data: TiendanubeAuthInterface) {

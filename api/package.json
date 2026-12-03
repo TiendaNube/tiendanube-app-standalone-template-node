@@ -5,18 +5,22 @@
   "main": "index.js",
   "scripts": {
     "start:dev": "nodemon --watch 'src/**/*.ts' --watch './.env'",
-    "start:db": "json-server --port 5000 --watch db.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --require ts-node/register --require tsconfig-paths/register --test tests/*.test.js",
     "test:unit": "node -r ts-node/register test/accessLog.test.js && node -r ts-node/register --test tests/http-client.test.js"
   },
   "author": "",
   "license": "ISC",
   "dependencies": {
     "axios": "^1.22.0",
+    "connect-redis": "^11.0.0",
     "cors": "^2.8.5",
     "dotenv": "^8.2.0",
     "express": "^4.18.2",
-    "json-server": "^0.17.3",
-    "morgan": "^1.10.0"
+    "express-session": "^1.19.0",
+    "lowdb": "^1.0.0",
+    "morgan": "^1.10.0",
+    "redis": "^6.4.0"
   },
   "devDependencies": {
     "@faker-js/faker": "^8.0.2",
@@ -24,10 +28,12 @@
     "@types/cors": "^2.8.13",
     "@types/dotenv": "^8.2.0",
     "@types/express": "^4.17.17",
-    "@types/json-server": "^0.14.4",
+    "@types/express-session": "^1.19.0",
+    "@types/lowdb": "^1.0.15",
     "@types/morgan": "^1.9.4",
     "@types/node": "^20.2.5",
     "nodemon": "^2.0.22",
+    "supertest": "^7.3.2",
     "ts-node": "^10.9.1",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.1.3"
