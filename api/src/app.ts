@@ -6,6 +6,7 @@ import { AppRoutes } from "@config";
 import { beforeCheckClientMiddleware, errorHandlingMiddleware } from "@middlewares";
 import { getSessionConfig, SESSION_COOKIE_NAME } from "./config/session";
 import { HttpErrorException } from "@utils";
+import { accessLogFormat } from "./accessLog";
 
 export const createApp = (store: session.Store) => {
   const config = getSessionConfig();
@@ -16,8 +17,7 @@ export const createApp = (store: session.Store) => {
     app.set("trust proxy", process.env.TRUST_PROXY.split(",").map((value) => value.trim()));
   }
   // OAuth codes and state must not appear in access logs.
-  morgan.token("pathname", (req: express.Request) => req.path);
-  app.use(morgan(":method :pathname :status :res[content-length] - :response-time ms"));
+  app.use(morgan(accessLogFormat));
   app.use((req, res, next) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Referrer-Policy", "no-referrer");

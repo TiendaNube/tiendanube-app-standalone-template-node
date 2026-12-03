@@ -1,8 +1,8 @@
-import axios from "axios";
+import { createHttpClient } from "./http-client";
 import { userRepository } from "@repository";
 import { HttpErrorException } from "@utils";
 
-export const tiendanubeApiClient = axios.create({
+export const tiendanubeApiClient = createHttpClient({
   baseURL: process.env.TIENDANUBE_API_URL,
   headers: {
     "Content-Type": "application/json",

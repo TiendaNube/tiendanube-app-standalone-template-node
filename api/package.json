@@ -6,12 +6,13 @@
   "scripts": {
     "start:dev": "nodemon --watch 'src/**/*.ts' --watch './.env'",
     "typecheck": "tsc --noEmit",
-    "test": "node --require ts-node/register --require tsconfig-paths/register --test tests/*.test.js"
+    "test": "node --require ts-node/register --require tsconfig-paths/register --test tests/*.test.js",
+    "test:unit": "node -r ts-node/register test/accessLog.test.js && node -r ts-node/register --test tests/http-client.test.js"
   },
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "axios": "^1.4.0",
+    "axios": "^1.22.0",
     "connect-redis": "^11.0.0",
     "cors": "^2.8.5",
     "dotenv": "^8.2.0",

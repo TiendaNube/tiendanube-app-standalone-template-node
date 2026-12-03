@@ -14,6 +14,7 @@ let app;
 let store;
 let redis;
 let upstream;
+let upstreamUrl;
 let tokenRequests = 0;
 const productRequests = [];
 
@@ -28,8 +29,6 @@ before(async () => {
   process.env.CLIENT_ID = "123";
   process.env.CLIENT_SECRET = "test-client-secret";
   process.env.CLIENT_EMAIL = "test@example.test";
-  process.env.TIENDANUBE_AUTENTICATION_URL = "https://www.nuvemshop.com.br/apps/authorize/token";
-  process.env.TIENDANUBE_API_URL = "https://api.nuvemshop.com.br/v1";
   delete process.env.TRUST_PROXY;
   process.chdir(directory);
 
@@ -63,6 +62,9 @@ before(async () => {
     res.end(JSON.stringify(req.method === "GET" ? [{ id: 1 }] : { id: 1 }));
   });
   await new Promise((resolve) => upstream.listen(0, "127.0.0.1", resolve));
+  upstreamUrl = `http://127.0.0.1:${upstream.address().port}`;
+  process.env.TIENDANUBE_AUTENTICATION_URL = `${upstreamUrl}/token`;
+  process.env.TIENDANUBE_API_URL = upstreamUrl;
 
   store = new session.MemoryStore();
   if (process.env.TEST_REDIS_URL) {
@@ -74,10 +76,7 @@ before(async () => {
   }
   const { createApp } = require("../src/app");
   const { tiendanubeAuthClient, tiendanubeApiClient } = require("../src/config");
-  const upstreamUrl = `http://127.0.0.1:${upstream.address().port}`;
-  tiendanubeAuthClient.defaults.baseURL = `${upstreamUrl}/token`;
   tiendanubeAuthClient.defaults.proxy = false;
-  tiendanubeApiClient.defaults.baseURL = upstreamUrl;
   tiendanubeApiClient.defaults.proxy = false;
   app = createApp(store);
 });
@@ -99,7 +98,7 @@ const sessionIdOf = (cookie) => {
 const beginLogin = async (agent) => {
   const response = await agent.post("/auth/login").set("Origin", frontend).expect(200);
   const url = new URL(response.body.authorization_url);
-  assert.equal(url.origin, "https://www.nuvemshop.com.br");
+  assert.equal(url.origin, upstreamUrl);
   assert.equal(url.pathname, "/apps/123/authorize");
   return { response, state: url.searchParams.get("state") };
 };
@@ -144,7 +143,7 @@ test("store-initiated installation discards an unbound code and starts a fresh O
   const agent = request.agent(app);
   const response = await agent.get("/auth/install?code=attacker-code").expect(303);
   const url = new URL(response.headers.location);
-  assert.equal(url.origin, "https://www.nuvemshop.com.br");
+  assert.equal(url.origin, upstreamUrl);
   assert.match(url.searchParams.get("state"), /^[a-f0-9]{64}$/);
   assert.equal(tokenRequests, count);
   await agent.get("/auth/session").expect(401);
