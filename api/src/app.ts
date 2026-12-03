@@ -7,6 +7,7 @@ import { beforeCheckClientMiddleware, errorHandlingMiddleware } from "@middlewar
 import { getSessionConfig, SESSION_COOKIE_NAME } from "./config/session";
 import { HttpErrorException } from "@utils";
 import { accessLogFormat } from "./accessLog";
+import { verifyWebhook } from "./middlewares/webhook.middleware";
 
 export const createApp = (store: session.Store) => {
   const config = getSessionConfig();
@@ -33,6 +34,10 @@ export const createApp = (store: session.Store) => {
     methods: ["GET", "POST", "DELETE"],
     allowedHeaders: ["Content-Type", "X-CSRF-Token"],
   }));
+  app.post("/webhooks", express.raw({ type: "application/json", inflate: false }), verifyWebhook, (_req, res) => {
+    // Process the verified event here before acknowledging it.
+    res.sendStatus(200);
+  });
   app.use(session({
     name: SESSION_COOKIE_NAME,
     secret: config.secret,

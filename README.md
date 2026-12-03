@@ -70,3 +70,18 @@ yarn start:frontend --port 3000
 ## Licença
 
 This repository is available as open-source under the terms of the MIT License. Be sure to review and comply with the license guidelines when using this code.
+
+## Receiving webhooks
+
+Register the API's HTTPS URL ending in `/webhooks` as the callback. The example
+accepts JSON POST requests. Set `CLIENT_SECRET` on the API server to the Partner
+app's client secret. The middleware computes HMAC-SHA256 over the original
+request bytes and compares the lowercase hexadecimal digest with the
+`x-linkedstore-hmac-sha256` header in constant time. Failed verification returns
+HTTP 401 before event handling.
+
+Add event handling to the final callback in `api/src/app.ts`. There you can
+parse `req.body.toString("utf8")` as JSON and process the event before sending
+HTTP 200. Keep JSON parsers after signature verification on this route.
+
+[Webhook verification contract](https://tiendanube.github.io/api-documentation/resources/webhook#verifying-a-webhook)
