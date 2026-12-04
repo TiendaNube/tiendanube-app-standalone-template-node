@@ -34,7 +34,16 @@ export const createApp = (store: session.Store) => {
     methods: ["GET", "POST", "DELETE"],
     allowedHeaders: ["Content-Type", "X-CSRF-Token"],
   }));
-  app.post("/webhooks", express.raw({ type: "application/json", inflate: false }), verifyWebhook, (_req, res) => {
+  const parseWebhook = express.raw({ type: "application/json", inflate: false, limit: "100kb" });
+  app.post("/webhooks", (req, res, next) => {
+    parseWebhook(req, res, (error) => {
+      if (error?.status >= 400 && error.status < 500) {
+        res.sendStatus(error.status);
+        return;
+      }
+      next(error);
+    });
+  }, verifyWebhook, (_req, res) => {
     // Process the verified event here before acknowledging it.
     res.sendStatus(200);
   });

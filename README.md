@@ -78,7 +78,8 @@ accepts JSON POST requests. Set `CLIENT_SECRET` on the API server to the Partner
 app's client secret. The middleware computes HMAC-SHA256 over the original
 request bytes and compares the lowercase hexadecimal digest with the
 `x-linkedstore-hmac-sha256` header in constant time. Failed verification returns
-HTTP 401 before event handling.
+HTTP 401 before event handling. The endpoint rejects bodies over 100 KiB with
+HTTP 413 and compressed bodies with HTTP 415.
 
 Add event handling to the final callback in `api/src/app.ts`. There you can
 parse `req.body.toString("utf8")` as JSON and process the event before sending

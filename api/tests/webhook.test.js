@@ -37,3 +37,46 @@ for (const [name, payload, header, key, accepted] of [
     assert.deepEqual(calls, accepted ? ["next"] : [401]);
   });
 }
+
+test("verifies raw JSON through the webhook route before starting a session", async (t) => {
+  for (const [name, value] of Object.entries({
+    NODE_ENV: "test",
+    SESSION_SECRET: "test-session-secret-at-least-32-bytes-long",
+    FRONTEND_URL: "http://localhost:5173",
+    CLIENT_SECRET: secret,
+  })) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+
+  const request = require("supertest");
+  const session = require("express-session");
+  const { gzipSync } = require("node:zlib");
+  const { mkdtempSync, rmSync } = require("node:fs");
+  const { tmpdir } = require("node:os");
+  const { join } = require("node:path");
+  const directory = mkdtempSync(join(tmpdir(), "standalone-webhook-test-"));
+  const originalDirectory = process.cwd();
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  let createApp;
+  process.chdir(directory);
+  try {
+    ({ createApp } = require("../src/app.ts"));
+  } finally {
+    process.chdir(originalDirectory);
+  }
+  const client = request(createApp(new session.MemoryStore()));
+  const post = () => client.post("/webhooks").type("application/json")
+    .set("x-linkedstore-hmac-sha256", signature)
+    .serialize((data) => data);
+
+  const accepted = await post().send(body).expect(200);
+  assert.equal(accepted.headers["set-cookie"], undefined);
+  await post().send(JSON.stringify(JSON.parse(body))).expect(401);
+  await post().send(Buffer.alloc(100 * 1024 + 1)).expect(413);
+  await post().set("Content-Encoding", "gzip").send(gzipSync(body)).expect(415);
+});
