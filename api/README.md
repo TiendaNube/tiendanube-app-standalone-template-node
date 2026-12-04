@@ -125,7 +125,7 @@ start login again. OAuth query parameters are omitted from API access logs.
 
 ## Limitations and Considerations
 
-- The development-only `db.json` file stores encrypted credentials by store ID; credentials saved in plaintext by earlier versions are ignored, so stores must authenticate again; authenticating the same store replaces its credentials. Redis stores browser sessions, not OAuth tokens. Use a protected, shared credential database for production/multiple API processes.
+- The development-only `db.json` file stores encrypted credentials by store ID; credentials saved in plaintext by earlier versions are encrypted in place when the API starts. Copies or backups of the old file still hold plaintext tokens: delete them and revoke those tokens if the file may have been exposed; authenticating the same store replaces its credentials. Redis stores browser sessions, not OAuth tokens. Use a protected, shared credential database for production/multiple API processes.
 - It is necessary to rename the `.env-example` file to `.env` and configure the environment variables with the requested values; otherwise, it will not work.
 - If you don't change the redirect URL in the Partners Portal to the port where the project is running, it won't be possible to authenticate the app or access the Product API.
 - For the Product API to work, the app must have `Write products` permission. [Learn more about permissions](https://dev.nuvemshop.com.br/en/docs/developer-tools/nuvemshop-api#accessing-the-product-api)

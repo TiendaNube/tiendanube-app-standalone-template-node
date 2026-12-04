@@ -3,7 +3,7 @@ import path from "node:path";
 import low from "lowdb";
 import FileSync from "lowdb/adapters/FileSync";
 import { TiendanubeAuthInterface } from "@features/auth";
-import { HttpErrorException, encryptToken, decryptToken } from "@utils";
+import { HttpErrorException, encryptToken, decryptToken, isEncryptedToken } from "@utils";
 
 /**
  * this repository is temporary, please use real database to production mode
@@ -22,6 +22,18 @@ database.defaults({ credentials: [] }).write();
 const tokenContext = (user_id?: number) => `tiendanube:${user_id}`;
 
 class UserRepository {
+  encryptLegacyCredentials() {
+    const credentials = database.get("credentials").value();
+    const legacy = credentials.filter((credential) => !isEncryptedToken(credential.access_token));
+    if (!legacy.length) return;
+    legacy.forEach((credential) => {
+      credential.access_token = typeof credential.access_token === "string"
+        ? encryptToken(credential.access_token, tokenContext(credential.user_id))
+        : undefined;
+    });
+    database.set("credentials", credentials).write();
+  }
+
   save(credential: TiendanubeAuthInterface) {
     this.createOrUpdate({
       ...credential,

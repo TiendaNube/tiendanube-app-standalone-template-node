@@ -10,11 +10,13 @@ dotenv.config({
 import { createApp } from "./app";
 import { getSessionConfig } from "./config/session";
 import { getTokenEncryptionKey } from "./utils/token-cipher";
+import { userRepository } from "./repository";
 
 const port = process.env.PORT || 7200;
 const start = async () => {
   const config = getSessionConfig();
   getTokenEncryptionKey();
+  userRepository.encryptLegacyCredentials();
   let store: session.Store;
   if (process.env.REDIS_URL) {
     const { RedisStore } = await import("connect-redis");

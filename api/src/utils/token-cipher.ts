@@ -10,6 +10,9 @@ export const getTokenEncryptionKey = () => {
   return Buffer.from(key, "hex");
 };
 
+export const isEncryptedToken = (value: unknown) =>
+  typeof value === "string" && value.startsWith(`${PREFIX}:`);
+
 export const encryptToken = (token: string, context: string): string => {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", getTokenEncryptionKey(), iv);
@@ -24,7 +27,10 @@ export const decryptToken = (value: string, context: string): string => {
     throw new Error("Stored token is not encrypted");
   }
   const [iv, tag, data] = parts.slice(2).map((part) => Buffer.from(part, "base64"));
-  const decipher = createDecipheriv("aes-256-gcm", getTokenEncryptionKey(), iv);
+  if (iv.length !== 12 || tag.length !== 16) {
+    throw new Error("Stored token is malformed");
+  }
+  const decipher = createDecipheriv("aes-256-gcm", getTokenEncryptionKey(), iv, { authTagLength: 16 });
   decipher.setAAD(Buffer.from(context));
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
