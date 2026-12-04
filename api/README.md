@@ -21,6 +21,7 @@ PORT=8000
 NODE_ENV=development
 FRONTEND_URL=http://localhost:5173
 SESSION_SECRET=<random-secret-at-least-32-bytes>
+TOKEN_ENCRYPTION_KEY=<64-hex-characters>
 # Required outside development/test; optional locally
 REDIS_URL=
 # Trusted reverse-proxy IPs/subnets, if used
@@ -47,7 +48,7 @@ CLIENT_EMAIL=
 
 The API initializes an empty `db.json` in the `api` folder if it does not exist.
 
-Generate `SESSION_SECRET` with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+Generate `SESSION_SECRET` with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Generate `TOKEN_ENCRYPTION_KEY` the same way, with a different value. OAuth access tokens are encrypted with AES-256-GCM before being written to `db.json`, and the file is created with `0600` permissions. Keep the key outside the repository; rotating it requires stores to authenticate again.
 The API refuses to start without it. Use Node.js 22 or later for the Redis session adapter.
 
 In production, set `NODE_ENV=production`, an HTTPS `FRONTEND_URL`, and `REDIS_URL`.
@@ -122,29 +123,9 @@ The backend discards that unbound code and starts a new authorization with a
 browser-bound state. A supplied but invalid, expired, or replayed state is rejected;
 start login again. OAuth query parameters are omitted from API access logs.
 
-## Using the API with an Existing Access Token
-
-For local development, existing credentials can be imported into the server's
-`db.json` file using the shape below. Importing credentials does not authenticate
-a browser: login must still complete OAuth to prove access to the store, and the
-new OAuth result replaces that store's saved credentials.
-
-```ts
-{
-  "credentials": [
-    {
-      "access_token": "<server-side-access-token>",
-      "token_type": "bearer",
-      "scope": "write_products",
-      "user_id": 2099076
-    }
-  ]
-}
-```
-
 ## Limitations and Considerations
 
-- The development-only `db.json` file stores credentials by store ID; authenticating the same store replaces its credentials. Redis stores browser sessions, not OAuth tokens. Use a protected, shared credential database for production/multiple API processes.
+- The development-only `db.json` file stores encrypted credentials by store ID; credentials saved in plaintext by earlier versions are encrypted in place when the API starts. Copies or backups of the old file still hold plaintext tokens: delete them and revoke those tokens if the file may have been exposed; authenticating the same store replaces its credentials. Redis stores browser sessions, not OAuth tokens. Use a protected, shared credential database for production/multiple API processes.
 - It is necessary to rename the `.env-example` file to `.env` and configure the environment variables with the requested values; otherwise, it will not work.
 - If you don't change the redirect URL in the Partners Portal to the port where the project is running, it won't be possible to authenticate the app or access the Product API.
 - For the Product API to work, the app must have `Write products` permission. [Learn more about permissions](https://dev.nuvemshop.com.br/en/docs/developer-tools/nuvemshop-api#accessing-the-product-api)

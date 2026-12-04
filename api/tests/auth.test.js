@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { before, after, test } = require("node:test");
 const { createServer } = require("node:http");
-const { mkdtempSync, rmSync } = require("node:fs");
+const { mkdtempSync, readFileSync, rmSync, statSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const request = require("supertest");
@@ -25,6 +25,7 @@ const callStore = (method, ...args) => new Promise((resolve, reject) => {
 before(async () => {
   process.env.NODE_ENV = "test";
   process.env.SESSION_SECRET = "test-session-secret-at-least-32-bytes-long";
+  process.env.TOKEN_ENCRYPTION_KEY = "a".repeat(64);
   process.env.FRONTEND_URL = frontend;
   process.env.CLIENT_ID = "123";
   process.env.CLIENT_SECRET = "test-client-secret";
@@ -136,6 +137,21 @@ test("installation returns no OAuth credentials and rotates the session", async 
   assert.doesNotMatch(JSON.stringify([response.body, response.headers, current.body, saved]), /oauth-secret|access_token|token_type|write_products|test-client-secret/);
   await agent.get("/auth/session").expect(200);
   await request(app).get("/auth/session").set("Cookie", cookie).expect(200);
+});
+
+test("OAuth tokens are encrypted at rest and plaintext records are rejected", async () => {
+  await login("202");
+  const file = path.join(directory, "db.json");
+  if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
+  const raw = readFileSync(file, "utf8");
+  assert.doesNotMatch(raw, /oauth-secret/);
+  const { userRepository } = require("../src/repository");
+  assert.equal(userRepository.findOne(202).access_token, "oauth-secret-202");
+  const saved = JSON.parse(raw).credentials.find((credential) => credential.user_id === 202);
+  assert.match(saved.access_token, /^enc:v1:/);
+  const { decryptToken } = require("../src/utils/token-cipher");
+  assert.throws(() => decryptToken("plaintext-token", "tiendanube:202"), /not encrypted/);
+  assert.throws(() => decryptToken(saved.access_token, "tiendanube:203"));
 });
 
 test("store-initiated installation discards an unbound code and starts a fresh OAuth flow", async () => {

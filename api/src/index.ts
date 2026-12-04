@@ -9,10 +9,14 @@ dotenv.config({
 
 import { createApp } from "./app";
 import { getSessionConfig } from "./config/session";
+import { getTokenEncryptionKey } from "./utils/token-cipher";
+import { userRepository } from "./repository";
 
 const port = process.env.PORT || 7200;
 const start = async () => {
   const config = getSessionConfig();
+  getTokenEncryptionKey();
+  userRepository.encryptLegacyCredentials();
   let store: session.Store;
   if (process.env.REDIS_URL) {
     const { RedisStore } = await import("connect-redis");
@@ -32,6 +36,6 @@ const start = async () => {
 };
 
 start().catch(() => {
-  console.error("Unable to start API: check session configuration and Redis availability");
+  console.error("Unable to start API: check session, token encryption configuration and Redis availability");
   process.exitCode = 1;
 });

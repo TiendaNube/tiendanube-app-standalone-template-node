@@ -38,7 +38,6 @@ class InstallAppService {
       user_id: userId,
     };
 
-    // Insert response of Authentication API at db.json file
     userRepository.save(credentials);
 
     return credentials;
