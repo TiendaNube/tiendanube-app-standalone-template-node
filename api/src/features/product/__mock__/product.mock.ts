@@ -5,7 +5,7 @@ export const generateProductMock = (): IProductRequest => {
   return {
     images: [
       {
-        src: faker.image.abstract(72, 72, true),
+        src: faker.image.url({ width: 72, height: 72 }),
       },
     ],
     name: {

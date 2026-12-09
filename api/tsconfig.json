@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "es6",
-    "module": "Node16",
+    "module": "node20",
     "outDir": "./dist",
     "allowSyntheticDefaultImports": true,
     "composite": true,
