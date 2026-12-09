@@ -49,7 +49,7 @@ CLIENT_EMAIL=
 The API initializes an empty `db.json` in the `api` folder if it does not exist.
 
 Generate `SESSION_SECRET` with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Generate `TOKEN_ENCRYPTION_KEY` the same way, with a different value. OAuth access tokens are encrypted with AES-256-GCM before being written to `db.json`, and the file is created with `0600` permissions. Keep the key outside the repository; rotating it requires stores to authenticate again.
-The API refuses to start without it. Use Node.js 22 or later for the Redis session adapter.
+The API refuses to start without it. Use Node.js 22.13 or later for the Redis session adapter.
 
 In production, set `NODE_ENV=production`, an HTTPS `FRONTEND_URL`, and `REDIS_URL`.
 Sessions use Redis; an in-memory store is only permitted in development/test and

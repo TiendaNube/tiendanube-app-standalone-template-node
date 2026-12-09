@@ -27,7 +27,7 @@ git clone --recurse-submodules https://github.com/TiendaNube/tiendanube-app-stan
 
 ## Installing template dependencies
 
-Use Node.js 22 or later and the Yarn version declared in `package.json` (`corepack yarn`).
+Use Node.js 22.13 or later and the Yarn version declared in `package.json` (`corepack yarn`).
 
 Installing the API dependencies:
 
