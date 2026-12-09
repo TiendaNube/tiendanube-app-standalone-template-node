@@ -13,9 +13,11 @@ export const tiendanubeApiClient = createHttpClient({
 tiendanubeApiClient.interceptors.request.use(
   (config) => {
     // Do something before request is sent
-    const { access_token } = userRepository.findOne(
-      +config.url?.split("/")[0]!!
-    );
+    const userId = /^([1-9]\d*)\//.exec(config.url ?? "")?.[1];
+    if (!userId || !Number.isSafeInteger(Number(userId))) {
+      throw new HttpErrorException("Invalid store ID").setStatusCode(400);
+    }
+    const { access_token } = userRepository.findOne(Number(userId));
     config.headers["Authorization"] = `Bearer ${access_token}`;
     return config;
   },
