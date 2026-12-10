@@ -204,13 +204,13 @@ test("failed and malformed OAuth responses never authenticate or expose secrets"
   }
 });
 
-test("product routes require a valid session and reject another store", async () => {
+test("product routes require a valid session and reject another store with 403", async () => {
   await login("202");
   const { agent, current } = await login("101");
   const count = productRequests.length;
   for (const [method, route] of [["get", "products"], ["get", "products/total"], ["post", "products"], ["delete", "products/1"]]) {
     await request(app)[method](`/101/${route}`).expect(401);
-    await agent[method](`/202/${route}`).set("Origin", frontend).set("X-CSRF-Token", current.body.csrf_token).expect(404);
+    await agent[method](`/202/${route}`).set("Origin", frontend).set("X-CSRF-Token", current.body.csrf_token).expect(403);
   }
   assert.equal(productRequests.length, count);
   await agent.get("/0/products").expect(400);
@@ -227,6 +227,16 @@ test("product routes require a valid session and reject another store", async ()
     assert.equal(item.authorization, "Bearer oauth-secret-101");
     assert.match(item.url, /^\/101\/products/);
   }
+});
+
+test("Tiendanube API client only attaches the token of a well-formed store path", async () => {
+  await login("101");
+  const { tiendanubeApiClient } = require("../src/config/tiendanube-api.client");
+  const count = productRequests.length;
+  for (const url of ["products", "/101/products", "101abc/products", "0/products", "9007199254740992/products"]) {
+    await assert.rejects(tiendanubeApiClient.get(url), (error) => error.statusCode === 400);
+  }
+  assert.equal(productRequests.length, count);
 });
 
 test("writes and logout require both CSRF token and the configured frontend origin", async () => {

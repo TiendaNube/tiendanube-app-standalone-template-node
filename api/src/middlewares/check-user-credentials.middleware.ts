@@ -14,7 +14,7 @@ export const checkUserCredentialsMiddleware = (
       return next(new HttpErrorException("Invalid store ID").setStatusCode(400));
     }
     if (Number(user_id) !== req.session.userId) {
-      return next(new HttpErrorException("Store not found").setStatusCode(404));
+      return next(new HttpErrorException("Forbidden").setStatusCode(403));
     }
     return next();
   });

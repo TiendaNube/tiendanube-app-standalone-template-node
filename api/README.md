@@ -98,7 +98,7 @@ store an OAuth token in `localStorage` or `sessionStorage`.
 
 Product URLs remain `/:user_id/products`, `/:user_id/products/total`, and
 `/:user_id/products/:id`. Requests without a valid session return `401`; another
-store returns `404`; writes with a missing/invalid CSRF token or origin return `403`.
+store returns `403`; writes with a missing/invalid CSRF token or origin return `403`.
 
 ## Authentication through the API Template
 
